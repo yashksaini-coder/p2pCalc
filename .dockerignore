@@ -1,0 +1,14 @@
+.venv/
+.git/
+.github/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+tests/
+scripts/
+docs/
+assets/
+*.md
+*.excalidraw
+data_peer*/
+p2pcalc_data/

@@ -1,0 +1,76 @@
+# Default: single peer.  3-peer demo: docker compose --profile demo up
+services:
+  # ---------- Peer 1 (always starts) ----------
+  ethercalc:
+    image: audreyt/ethercalc
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  adapter:
+    build: .
+    ports:
+      - "8001:8001"
+      - "9000:9000"
+    command: ["--adapter-port", "8001", "--ethercalc-port", "8000",
+              "--libp2p-port", "9000", "--sheet", "demo-sheet", "--data-dir", "/data"]
+    environment:
+      ETHERCALC_HOST: ethercalc
+    volumes:
+      - peer1-data:/data
+    depends_on:
+      - ethercalc
+    restart: unless-stopped
+
+  # ---------- Peer 2 (demo profile) ----------
+  ethercalc-2:
+    image: audreyt/ethercalc
+    ports:
+      - "8010:8000"
+    profiles: [demo]
+    restart: unless-stopped
+
+  adapter-2:
+    build: .
+    ports:
+      - "8011:8011"
+      - "9010:9010"
+    command: ["--adapter-port", "8011", "--ethercalc-port", "8000",
+              "--libp2p-port", "9010", "--sheet", "demo-sheet", "--data-dir", "/data"]
+    environment:
+      ETHERCALC_HOST: ethercalc-2
+    volumes:
+      - peer2-data:/data
+    depends_on:
+      - ethercalc-2
+    profiles: [demo]
+    restart: unless-stopped
+
+  # ---------- Peer 3 (demo profile) ----------
+  ethercalc-3:
+    image: audreyt/ethercalc
+    ports:
+      - "8020:8000"
+    profiles: [demo]
+    restart: unless-stopped
+
+  adapter-3:
+    build: .
+    ports:
+      - "8021:8021"
+      - "9020:9020"
+    command: ["--adapter-port", "8021", "--ethercalc-port", "8000",
+              "--libp2p-port", "9020", "--sheet", "demo-sheet", "--data-dir", "/data"]
+    environment:
+      ETHERCALC_HOST: ethercalc-3
+    volumes:
+      - peer3-data:/data
+    depends_on:
+      - ethercalc-3
+    profiles: [demo]
+    restart: unless-stopped
+
+volumes:
+  peer1-data:
+  peer2-data:
+  peer3-data:
