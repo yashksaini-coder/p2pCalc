@@ -1,0 +1,31 @@
+[project]
+name = "p2pcalc"
+version = "0.1.0"
+description = "Decentralized spreadsheet collaboration via py-libp2p GossipSub"
+requires-python = ">=3.10"
+dependencies = [
+    "trio>=0.25.0",
+    "multiaddr>=0.0.9",
+    "libp2p",
+    "httpx>=0.27.0",
+    "starlette>=0.36.0",
+    "hypercorn>=0.17.0",
+]
+
+[project.scripts]
+p2pcalc = "p2pcalc.main:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-trio>=0.8",
+    "ruff>=0.8.0",
+    "mypy>=1.13.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/p2pcalc"]
