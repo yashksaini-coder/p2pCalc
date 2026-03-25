@@ -6,20 +6,6 @@ Every contribution matters — whether it's fixing a typo, reporting a bug, impr
 
 ---
 
-## Table of Contents
-
-- [Finding Ways to Help](#finding-ways-to-help)
-- [Getting Started](#getting-started)
-- [Development Workflow](#development-workflow)
-- [Pull Request Process](#pull-request-process)
-- [Code Style](#code-style)
-- [Testing](#testing)
-- [AI-Generated Code Policy](#ai-generated-code-policy)
-- [Security](#security)
-- [Communication](#communication)
-
----
-
 ## Finding Ways to Help
 
 | Label | What it means |

@@ -43,7 +43,7 @@ run:
 ci: lint fmt-check typecheck test
 
 clean:
-	rm -rf .pytest_cache __pycache__ tests/__pycache__ src/p2pcalc/__pycache__ p2pcalc_data/ data_peer*
+	rm -rf .pytest_cache .ruff_cache .mypy_cache __pycache__ tests/__pycache__ src/p2pcalc/__pycache__ p2pcalc_data/ data_peer*
 
 # ---------- Docker ----------
 
