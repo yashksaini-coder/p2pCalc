@@ -2,7 +2,9 @@
 services:
   # ---------- Peer 1 (always starts) ----------
   ethercalc:
-    image: audreyt/ethercalc
+    build:
+      context: .
+      dockerfile: ethercalc.Dockerfile
     ports:
       - "8000:8000"
     restart: unless-stopped
@@ -19,12 +21,15 @@ services:
     volumes:
       - peer1-data:/data
     depends_on:
-      - ethercalc
+      ethercalc:
+        condition: service_started
     restart: unless-stopped
 
   # ---------- Peer 2 (demo profile) ----------
   ethercalc-2:
-    image: audreyt/ethercalc
+    build:
+      context: .
+      dockerfile: ethercalc.Dockerfile
     ports:
       - "8010:8000"
     profiles: [demo]
@@ -35,6 +40,7 @@ services:
     ports:
       - "8011:8011"
       - "9010:9010"
+    entrypoint: ["bash", "scripts/wait-and-connect.sh", "adapter", "9000"]
     command: ["--adapter-port", "8011", "--ethercalc-port", "8000",
               "--libp2p-port", "9010", "--sheet", "demo-sheet", "--data-dir", "/data"]
     environment:
@@ -43,12 +49,15 @@ services:
       - peer2-data:/data
     depends_on:
       - ethercalc-2
+      - adapter
     profiles: [demo]
     restart: unless-stopped
 
   # ---------- Peer 3 (demo profile) ----------
   ethercalc-3:
-    image: audreyt/ethercalc
+    build:
+      context: .
+      dockerfile: ethercalc.Dockerfile
     ports:
       - "8020:8000"
     profiles: [demo]
@@ -59,6 +68,7 @@ services:
     ports:
       - "8021:8021"
       - "9020:9020"
+    entrypoint: ["bash", "scripts/wait-and-connect.sh", "adapter", "9000"]
     command: ["--adapter-port", "8021", "--ethercalc-port", "8000",
               "--libp2p-port", "9020", "--sheet", "demo-sheet", "--data-dir", "/data"]
     environment:
@@ -67,6 +77,7 @@ services:
       - peer3-data:/data
     depends_on:
       - ethercalc-3
+      - adapter
     profiles: [demo]
     restart: unless-stopped
 
