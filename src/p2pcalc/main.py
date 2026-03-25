@@ -134,14 +134,7 @@ async def run(args) -> None:
     hc_config.bind = [f"0.0.0.0:{args.adapter_port}"]
     hc_config.accesslog = None  # quiet
 
-    async with trio.open_nursery() as nursery:
-        # Start P2P node
-        peer_id_for_sync = await p2p.run(
-            nursery,
-            connect_addr=args.connect,
-            sheet_id=sheet_id,
-        )
-
+    async def on_p2p_ready(peer_id_for_sync):
         # If we connected to a peer, request sync
         if peer_id_for_sync:
             response = await p2p.request_sync(peer_id_for_sync, sheet_id)
@@ -158,8 +151,20 @@ async def run(args) -> None:
 
         nursery.start_soon(serve, app, hc_config)
 
-        # CLI loop
-        nursery.start_soon(_cli_loop, nursery, p2p, store, resolver, sheet_id)
+        # CLI loop (only if running with a TTY)
+        import sys
+
+        if sys.stdin.isatty():
+            nursery.start_soon(_cli_loop, nursery, p2p, store, resolver, sheet_id)
+
+    async with trio.open_nursery() as nursery:
+        nursery.start_soon(
+            p2p.run_in_nursery,
+            nursery,
+            args.connect,
+            sheet_id,
+            on_p2p_ready,
+        )
 
 
 async def _cli_loop(

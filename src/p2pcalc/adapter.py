@@ -52,6 +52,10 @@ class Adapter:
     def _is_seen(self, op_id: str) -> bool:
         return op_id in self._seen_op_ids
 
+    async def handle_peer_id(self, request: Request) -> Response:
+        """Return this peer's libp2p peer ID (used for Docker peer discovery)."""
+        return Response(content=self.p2p.peer_id_str, media_type="text/plain")
+
     async def handle_post_command(self, request: Request) -> Response:
         """Intercept POST /_/{sheet_id}: forward to EtherCalc + broadcast."""
         sheet_id = request.path_params.get("sheet_id", self.sheet_id)
@@ -115,7 +119,7 @@ class Adapter:
 
         body = await request.body()
 
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(60.0)) as client:
             ec_resp = await client.request(
                 method=request.method,
                 url=url,
@@ -170,6 +174,11 @@ class Adapter:
         """Build the Starlette ASGI application."""
         routes = [
             Route(
+                "/_p2pcalc/peer-id",
+                endpoint=self.handle_peer_id,
+                methods=["GET"],
+            ),
+            Route(
                 "/_/{sheet_id:path}",
                 endpoint=self.handle_post_command,
                 methods=["POST"],
@@ -180,6 +189,8 @@ class Adapter:
 
     async def _catch_all_app(self, scope, receive, send):
         """ASGI app that proxies everything else."""
+        if scope["type"] != "http":
+            return
         request = Request(scope, receive, send)
         response = await self.handle_proxy(request)
         await response(scope, receive, send)

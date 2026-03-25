@@ -195,44 +195,47 @@ class P2PNode:
             except Exception as e:
                 logger.error(f"PubSub message error: {e}")
 
-    async def run(
+    async def run_in_nursery(
         self,
         nursery: trio.Nursery,
         connect_addr: str | None = None,
         sheet_id: str = "default",
-    ) -> ID | None:
-        """Start the host and pubsub, connect to peer if specified."""
+        on_ready: Callable[[ID | None], Awaitable[None]] | None = None,
+    ) -> None:
+        """Start host+pubsub with proper async context nesting, then run forever."""
         listen_addr = Multiaddr(f"/ip4/0.0.0.0/tcp/{self.libp2p_port}/ws")
 
-        self._host_ctx = self.host.run(listen_addrs=[listen_addr])
-        await self._host_ctx.__aenter__()
+        async with self.host.run(listen_addrs=[listen_addr]):
+            async with background_trio_service(self.pubsub):
+                await self.subscribe(sheet_id)
 
-        self._pubsub_ctx = background_trio_service(self.pubsub)
-        await self._pubsub_ctx.__aenter__()
+                host_addr = (
+                    f"/ip4/127.0.0.1/tcp/{self.libp2p_port}/ws/p2p/{self.host.get_id()}"
+                )
+                print()
+                print("=" * 60)
+                print("  P2PCalc — Decentralized Spreadsheet Collaboration")
+                print("=" * 60)
+                print(f"  Sheet    : {sheet_id}")
+                print(f"  Peer ID  : {self.host.get_id()}")
+                print(f"  libp2p   : ws://0.0.0.0:{self.libp2p_port}")
+                print(f"  Connect  : {host_addr}")
+                print("=" * 60)
+                print()
 
-        await self.subscribe(sheet_id)
+                peer_id_for_sync = None
+                if connect_addr:
+                    try:
+                        peer_id_for_sync = await self.connect_to_peer(connect_addr)
+                        print(f"Connected to peer: {peer_id_for_sync}")
+                        await trio.sleep(1)
+                    except Exception as e:
+                        print(f"Connection failed: {e}")
 
-        host_addr = f"/ip4/127.0.0.1/tcp/{self.libp2p_port}/ws/p2p/{self.host.get_id()}"
-        print()
-        print("=" * 60)
-        print("  P2PCalc — Decentralized Spreadsheet Collaboration")
-        print("=" * 60)
-        print(f"  Sheet    : {sheet_id}")
-        print(f"  Peer ID  : {self.host.get_id()}")
-        print(f"  libp2p   : ws://0.0.0.0:{self.libp2p_port}")
-        print(f"  Connect  : {host_addr}")
-        print("=" * 60)
-        print()
+                nursery.start_soon(self.handle_pubsub_messages, sheet_id)
 
-        peer_id_for_sync = None
-        if connect_addr:
-            try:
-                peer_id_for_sync = await self.connect_to_peer(connect_addr)
-                print(f"Connected to peer: {peer_id_for_sync}")
-                await trio.sleep(1)
-            except Exception as e:
-                print(f"Connection failed: {e}")
+                if on_ready:
+                    await on_ready(peer_id_for_sync)
 
-        nursery.start_soon(self.handle_pubsub_messages, sheet_id)
-
-        return peer_id_for_sync
+                # Keep running until nursery is cancelled
+                await trio.sleep_forever()
