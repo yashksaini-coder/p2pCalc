@@ -13,13 +13,6 @@
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" alt="PRs Welcome"></a>
 </p>
 
-<p align="center">
-  <a href="#quick-start">Quick Start</a> ·
-  <a href="#how-it-works">How It Works</a> ·
-  <a href="CONTRIBUTING.md">Contributing</a> ·
-  <a href="https://github.com/yashksaini-coder/p2pcalc/issues">Report Bug</a>
-</p>
-
 ---
 
 ## Why P2PCalc?
@@ -59,38 +52,93 @@ EtherCalc is a great collaborative spreadsheet — but it depends on a central s
 
 ---
 
+## Ports
+
+P2PCalc uses three ports per peer:
+
+| Port | Service | Description |
+|---|---|---|
+| `8000` | EtherCalc | Spreadsheet engine (stores and renders cells) |
+| `8001` | Adapter (HTTP) | Proxy your browser talks to; intercepts edits and broadcasts them to peers |
+| `9000` | libp2p (WebSocket) | P2P mesh network where peers discover each other and exchange operations via GossipSub |
+
+> [!NOTE]
+> Your browser only connects to the **Adapter** port. EtherCalc and libp2p ports are used internally.
+
+---
+
 ## Quick Start
 
-### Option A: Docker (recommended)
+There are three ways to run P2PCalc, from simplest to most flexible:
 
-The fastest way — Docker handles EtherCalc for you:
+### Option 1: One-command local demo (recommended)
+
+Starts 2 peers, connects them, and opens both sheets in your browser:
 
 ```bash
 git clone https://github.com/yashksaini-coder/p2pcalc.git
 cd p2pcalc
+uv sync
+./scripts/run-local-demo.sh
+```
 
-# Start a single peer (EtherCalc + adapter)
-make up
-# → http://localhost:8001/default
+This script will:
+1. Build the EtherCalc Docker image (cached after first run)
+2. Start two EtherCalc containers (ports `8000` and `8010`)
+3. Start Peer 1 (adapter `8001`, libp2p `9000`)
+4. Auto-discover Peer 1's ID and start Peer 2 (adapter `8011`, libp2p `9010`) connected to it
+5. Open both sheets in your browser
 
-# Or start a full 3-peer demo
-make up
+```
+Peer 1: http://localhost:8001/my-sheet
+Peer 2: http://localhost:8011/my-sheet
+```
+
+Press `Ctrl+C` to stop everything.
+
+> [!NOTE]
+> Requires [Docker](https://docs.docker.com/get-docker/) (for EtherCalc), Python 3.10+, and [uv](https://docs.astral.sh/uv/).
+
+---
+
+### Option 2: Docker Compose
+
+Run everything inside Docker — no Python or uv needed on the host.
+
+**Single peer:**
+
+```bash
+docker compose up --build -d
+# → http://localhost:8001/demo-sheet
+```
+
+**3-peer demo:**
+
+```bash
+docker compose --profile demo up --build -d
 # → Peer 1: http://localhost:8001/demo-sheet
 # → Peer 2: http://localhost:8011/demo-sheet
 # → Peer 3: http://localhost:8021/demo-sheet
 ```
 
+**Stop:**
+
+```bash
+docker compose --profile demo down -v
+```
+
 > [!NOTE]
-> Requires [Docker](https://docs.docker.com/get-docker/) and Docker Compose.
+> Requires [Docker](https://docs.docker.com/get-docker/) and Docker Compose v2.
 
-### Option B: Local development
+---
 
-<details>
-<summary><strong>Manual setup (Python + EtherCalc)</strong></summary>
+### Option 3: Manual setup (full control)
 
-**Prerequisites:** Python 3.10+, [uv](https://docs.astral.sh/uv/), Node.js
+Run each component yourself for maximum flexibility.
 
-#### 1. Install
+**Prerequisites:** Python 3.10+, [uv](https://docs.astral.sh/uv/), Docker (for EtherCalc)
+
+#### 1. Install dependencies
 
 ```bash
 git clone https://github.com/yashksaini-coder/p2pcalc.git
@@ -101,68 +149,98 @@ uv sync
 #### 2. Start EtherCalc
 
 ```bash
-# Option 1: npx (no install needed)
-npx ethercalc
+# Build the image (only needed once)
+docker build -f ethercalc.Dockerfile -t ethercalc .
 
-# Option 2: global install
-npm install -g ethercalc
-ethercalc
-
-# → http://localhost:8000
+# Run it
+docker run --rm -p 8000:8000 ethercalc
 ```
 
-#### 3. Start P2PCalc
+<details>
+<summary>Alternative: run EtherCalc via npm (no Docker)</summary>
 
 ```bash
-make run
-# or with custom ports:
-uv run python main.py \
-  --libp2p-port 9000 \
-  --adapter-port 8001 \
-  --ethercalc-port 8000 \
-  --sheet demo-sheet
+# Option A: npx (no install needed)
+npx ethercalc --host 0.0.0.0 --port 8000
+
+# Option B: global install
+npm install -g ethercalc
+ethercalc --host 0.0.0.0 --port 8000
 ```
 
-#### 4. Open in Browser
-
-```
-http://localhost:8001/demo-sheet
-```
-
+Requires Node.js installed.
 </details>
 
-> [!NOTE]
-> On startup, P2PCalc prints a `Connect` multiaddr — copy it to connect other peers.
+#### 3. Start P2PCalc (in a new terminal)
+
+```bash
+uv run p2pcalc
+```
+
+Or with custom options:
+
+```bash
+uv run p2pcalc \
+  --adapter-port 8001 \
+  --ethercalc-port 8000 \
+  --libp2p-port 9000 \
+  --sheet my-sheet
+```
+
+#### 4. Open in browser
+
+```
+http://localhost:8001/my-sheet
+```
+
+On startup, P2PCalc prints a **Connect** multiaddr — copy it to connect other peers:
+
+```
+Connect  : /ip4/127.0.0.1/tcp/9000/ws/p2p/16Uiu2HAm...
+```
 
 ---
 
-## Connect Two Peers
+## Connecting Peers Manually
+
+To connect two peers running on the same machine:
 
 ```bash
-# Terminal 1 — Peer A
-uv run python main.py --libp2p-port 9000 --adapter-port 8001 --ethercalc-port 8000
+# Terminal 1 — Start EtherCalc for Peer A
+docker run --rm -p 8000:8000 --name ec-a ethercalc
+
+# Terminal 2 — Start Peer A
+uv run p2pcalc --adapter-port 8001 --ethercalc-port 8000 --libp2p-port 9000 --sheet demo
 # Note the Connect address: /ip4/127.0.0.1/tcp/9000/ws/p2p/<PEER_A_ID>
 
-# Terminal 2 — Peer B
-uv run python main.py --libp2p-port 9010 --adapter-port 8011 --ethercalc-port 8010 \
+# Terminal 3 — Start EtherCalc for Peer B
+docker run --rm -p 8010:8000 --name ec-b ethercalc
+
+# Terminal 4 — Start Peer B, connecting to Peer A
+uv run p2pcalc --adapter-port 8011 --ethercalc-port 8010 --libp2p-port 9010 --sheet demo \
   --connect /ip4/127.0.0.1/tcp/9000/ws/p2p/<PEER_A_ID>
 ```
 
-Edit a cell in Peer A's browser — it appears in Peer B's browser.
-
-<details>
-<summary><strong>Run a 3-peer demo (Docker)</strong></summary>
-
-```bash
-make up-demo
-# → Peer 1: http://localhost:8001/demo-sheet
-# → Peer 2: http://localhost:8011/demo-sheet
-# → Peer 3: http://localhost:8021/demo-sheet
-```
-
-</details>
+Edit a cell at `http://localhost:8001/demo` — it appears at `http://localhost:8011/demo`.
 
 ---
+
+## CLI Options
+
+```
+uv run p2pcalc [OPTIONS]
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `--adapter-port` | `8001` | HTTP adapter port (what your browser connects to) |
+| `--ethercalc-port` | `8000` | EtherCalc port |
+| `--ethercalc-host` | `127.0.0.1` | EtherCalc hostname (or set `ETHERCALC_HOST` env var) |
+| `--libp2p-port` | `9000` | libp2p WebSocket listen port |
+| `--sheet` | `default` | Sheet ID |
+| `--data-dir` | `./p2pcalc_data` | Data directory for keys and SQLite DB |
+| `--connect` | — | Multiaddr of a peer to connect to on startup |
+| `--log-level` | `INFO` | Log level (`DEBUG`, `INFO`, `WARNING`, `ERROR`) |
 
 ## CLI Commands
 
@@ -172,7 +250,7 @@ Once running, type these in the peer's terminal:
 |---|---|
 | `/status` | Show peer ID, connections, mesh size, op count |
 | `/peers` | List connected libp2p peers |
-| `/connect <multiaddr>` | Connect to another peer |
+| `/connect <multiaddr>` | Connect to another peer at runtime |
 | `/quit` | Shut down gracefully |
 
 ---
@@ -186,40 +264,24 @@ Once running, type these in the peer's terminal:
 
 ---
 
-## Project Structure
-
-```
-p2pcalc/
-├── src/p2pcalc/           # Source package
-│   ├── config.py          #   Constants, ports, GossipSub params
-│   ├── messages.py        #   OperationMessage + JSON serialization
-│   ├── p2p_node.py        #   py-libp2p host + GossipSub + stream handler
-│   ├── adapter.py         #   Starlette HTTP proxy: REST ↔ P2P bridge
-│   ├── conflict.py        #   LWW conflict resolution
-│   ├── persistence.py     #   SQLite store (snapshots, op_log, cell_meta)
-│   ├── state_sync.py      #   Late-joiner sync via stream protocol
-│   └── main.py            #   Entry point: argparse, trio.run
-├── tests/                 # Unit tests
-│   ├── test_messages.py
-│   ├── test_conflict.py
-│   └── test_persistence.py
-├── assets/                # Images (architecture diagram)
-├── docker-compose.yml     # Single peer + 3-peer demo (profiles)
-├── Dockerfile
-├── pyproject.toml
-└── Makefile
-```
-
----
-
 ## Development
 
 ```bash
-make test        # Run test suite
-make lint        # Check code with ruff
-make fmt         # Auto-format with ruff
-make typecheck   # Type-check with mypy
-make ci          # Run all checks (lint + fmt-check + typecheck + test)
+uv run ruff check src/ tests/                        # Lint
+uv run ruff format src/ tests/                        # Auto-format
+uv run ruff format --check src/ tests/                # Check formatting (CI)
+uv run mypy src/p2pcalc/ --ignore-missing-imports     # Type-check
+uv run pytest tests/ -x -q                            # Run tests
+```
+
+Or use Make shortcuts:
+
+```bash
+make lint        # Lint
+make fmt         # Auto-format
+make typecheck   # Type-check
+make test        # Run tests
+make ci          # All checks (lint + fmt-check + typecheck + test)
 make clean       # Remove caches and data dirs
 ```
 
