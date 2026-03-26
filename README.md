@@ -243,6 +243,8 @@ uv run p2pcalc [OPTIONS]
 | `--data-dir` | `./p2pcalc_data` | Data directory for keys and SQLite DB |
 | `--connect` | — | Multiaddr of a peer to connect to on startup |
 | `--no-mdns` | — | Disable mDNS LAN auto-discovery |
+| `--dht` | — | Enable Kademlia DHT for WAN peer discovery |
+| `--bootstrap` | — | Bootstrap peer multiaddr for DHT (repeatable) |
 | `--log-level` | `INFO` | Log level (`DEBUG`, `INFO`, `WARNING`, `ERROR`) |
 
 ## CLI Commands
@@ -277,6 +279,23 @@ The banner shows mDNS status:
 ```
 
 To disable: `--no-mdns`
+
+---
+
+## DHT Peer Discovery (WAN)
+
+For peers across the internet (not on the same LAN), enable Kademlia DHT with `--dht`. Peers advertise themselves on the DHT and periodically discover others sharing the same sheet.
+
+```bash
+# Peer A — acts as bootstrap node
+uv run p2pcalc --dht --sheet demo
+
+# Peer B — on another machine, bootstrap from Peer A
+uv run p2pcalc --dht --sheet demo \
+  --bootstrap /ip4/<PEER_A_IP>/tcp/9000/ws/p2p/<PEER_A_ID>
+```
+
+DHT uses the standard libp2p Kademlia protocol with random walk for routing table refresh. It works alongside mDNS — LAN peers are found instantly via mDNS, while WAN peers are discovered through the DHT.
 
 ---
 

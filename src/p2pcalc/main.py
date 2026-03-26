@@ -79,6 +79,19 @@ def parse_args():
         help="Disable mDNS peer discovery (enabled by default)",
     )
     parser.add_argument(
+        "--dht",
+        action="store_true",
+        default=False,
+        help="Enable Kademlia DHT for WAN peer discovery",
+    )
+    parser.add_argument(
+        "--bootstrap",
+        type=str,
+        action="append",
+        default=[],
+        help="Bootstrap peer multiaddr for DHT (repeatable)",
+    )
+    parser.add_argument(
         "--log-level",
         type=str,
         default="INFO",
@@ -113,6 +126,8 @@ async def run(args) -> None:
         libp2p_port=args.libp2p_port,
         data_dir=data_dir,
         mdns_enabled=not args.no_mdns,
+        dht_enabled=args.dht,
+        bootstrap_peers=args.bootstrap,
     )
     await p2p.setup()
 

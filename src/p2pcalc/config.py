@@ -35,5 +35,8 @@ MSG_STATE_RESPONSE = "STATE_RESPONSE"
 # --- mDNS ---
 MDNS_ENABLED_DEFAULT = True
 
+# --- DHT ---
+DHT_ENABLED_DEFAULT = False
+
 # --- Dedup ---
 MAX_SEEN_OPS = 10_000
