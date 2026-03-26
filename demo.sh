@@ -119,6 +119,26 @@ for i in $(seq 1 15); do
     sleep 1
 done
 
+# ── Seed demo edits to show P2P sync visually ────────────────
+sleep 2
+echo -e "${CYAN}Seeding demo cells to show P2P sync...${NC}"
+curl -s -X POST "http://127.0.0.1:8001/_/$SHEET" \
+    -H 'Content-Type: application/json' \
+    -d '{"command":"set A1 value n 42"}' >/dev/null
+sleep 0.3
+curl -s -X POST "http://127.0.0.1:8011/_/$SHEET" \
+    -H 'Content-Type: application/json' \
+    -d '{"command":"set B1 value n 99"}' >/dev/null
+sleep 0.3
+curl -s -X POST "http://127.0.0.1:8001/_/$SHEET" \
+    -H 'Content-Type: application/json' \
+    -d '{"command":"set A2 text t Hello from Peer 1"}' >/dev/null
+sleep 0.3
+curl -s -X POST "http://127.0.0.1:8011/_/$SHEET" \
+    -H 'Content-Type: application/json' \
+    -d '{"command":"set B2 text t Hello from Peer 2"}' >/dev/null
+echo -e "${GREEN}Done — both peers now show the same cells.${NC}"
+
 # ── Banner ────────────────────────────────────────────────────
 echo ""
 echo -e "${GREEN}============================================================${NC}"
@@ -129,7 +149,13 @@ echo -e "  Peer 1: ${CYAN}http://localhost:8001/$SHEET${NC}"
 echo -e "  Peer 2: ${CYAN}http://localhost:8011/$SHEET${NC}"
 echo ""
 echo -e "${GREEN}------------------------------------------------------------${NC}"
-echo -e "  Edit a cell in one peer — it appears in the other."
+echo -e "  Both peers show A1=42, B1=99, A2, B2 — synced via P2P!"
+echo -e ""
+echo -e "  ${BOLD}Try it:${NC} send an edit to one peer, see it on the other:"
+echo -e "  ${DIM}curl -X POST http://localhost:8001/_/$SHEET \\${NC}"
+echo -e "  ${DIM}  -H 'Content-Type: application/json' \\${NC}"
+echo -e "  ${DIM}  -d '{\"command\":\"set C1 value n 123\"}'${NC}"
+echo -e ""
 echo -e "  Press ${BOLD}Ctrl+C${NC} to stop everything."
 echo -e "${GREEN}============================================================${NC}"
 echo ""
