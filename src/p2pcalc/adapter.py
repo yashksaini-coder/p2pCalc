@@ -5,6 +5,7 @@ Starlette ASGI app served by hypercorn[trio].
 
 from __future__ import annotations
 
+import json
 import logging
 from collections import OrderedDict
 
@@ -64,8 +65,6 @@ class Adapter:
         # Try to parse as JSON with a "command" field
         command = ""
         try:
-            import json
-
             data = json.loads(body)
             command = data.get("command", "")
         except (json.JSONDecodeError, ValueError):
@@ -73,16 +72,20 @@ class Adapter:
             command = body.decode("utf-8", errors="replace").strip()
 
         # Forward to local EtherCalc
-        async with httpx.AsyncClient() as client:
-            ec_resp = await client.post(
-                f"{self.ethercalc_base}/_/{sheet_id}",
-                content=body,
-                headers={
-                    "Content-Type": request.headers.get(
-                        "content-type", "application/json"
-                    )
-                },
-            )
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(10.0)) as client:
+                ec_resp = await client.post(
+                    f"{self.ethercalc_base}/_/{sheet_id}",
+                    content=body,
+                    headers={
+                        "Content-Type": request.headers.get(
+                            "content-type", "application/json"
+                        )
+                    },
+                )
+        except Exception as e:
+            logger.error(f"Failed to forward to EtherCalc: {e}")
+            return Response(content=b"EtherCalc unavailable", status_code=502)
 
         if command:
             op = OperationMessage.create(
@@ -151,7 +154,7 @@ class Adapter:
 
         # Apply to local EtherCalc
         try:
-            async with httpx.AsyncClient() as client:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(10.0)) as client:
                 await client.post(
                     f"{self.ethercalc_base}/_/{op.sheet_id}",
                     json={"command": op.command},

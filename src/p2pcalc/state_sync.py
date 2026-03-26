@@ -25,7 +25,7 @@ async def build_sync_response(
     """Build a STATE_RESPONSE payload for a requesting peer."""
     snapshot = ""
     try:
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(30.0)) as client:
             resp = await client.get(f"{ethercalc_base}/_/{sheet_id}")
             if resp.status_code == 200:
                 snapshot = resp.text
@@ -56,7 +56,7 @@ async def apply_sync_response(
     # Step 1: PUT snapshot to local EtherCalc
     if snapshot:
         try:
-            async with httpx.AsyncClient() as client:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(30.0)) as client:
                 await client.put(
                     f"{ethercalc_base}/_/{sheet_id}",
                     content=snapshot,
@@ -89,7 +89,7 @@ async def apply_sync_response(
         cell_ref = op.cell_ref
         if resolver.should_apply(cell_ref, op.timestamp, op.peer_id):
             try:
-                async with httpx.AsyncClient() as client:
+                async with httpx.AsyncClient(timeout=httpx.Timeout(30.0)) as client:
                     await client.post(
                         f"{ethercalc_base}/_/{sheet_id}",
                         json={"command": op.command},
