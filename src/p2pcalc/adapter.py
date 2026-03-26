@@ -15,7 +15,14 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.routing import Route, Mount
 
-from .config import DEFAULT_ETHERCALC_PORT, MAX_SEEN_OPS
+from .config import DEFAULT_ADAPTER_PORT, DEFAULT_ETHERCALC_PORT, MAX_SEEN_OPS
+from .dashboard import (
+    event_bus,
+    handle_dashboard_events,
+    handle_dashboard_page,
+    handle_dashboard_status,
+    handle_dashboard_activity,
+)
 from .messages import OperationMessage
 from .p2p_node import P2PNode
 from .conflict import ConflictResolver
@@ -35,11 +42,13 @@ class Adapter:
         sheet_id: str = "default",
         ethercalc_port: int = DEFAULT_ETHERCALC_PORT,
         ethercalc_host: str = "127.0.0.1",
+        adapter_port: int = DEFAULT_ADAPTER_PORT,
     ):
         self.p2p = p2p_node
         self.store = store
         self.resolver = resolver
         self.sheet_id = sheet_id
+        self.adapter_port = adapter_port
         self.ethercalc_base = f"http://{ethercalc_host}:{ethercalc_port}"
         self._seen_op_ids: OrderedDict[str, None] = OrderedDict()
 
@@ -106,6 +115,16 @@ class Adapter:
             # Broadcast to peers
             await self.p2p.publish(sheet_id, op)
 
+            # Dashboard event
+            event_bus.publish(
+                {
+                    "type": "op",
+                    "peer_id": op.peer_id,
+                    "cell_ref": op.cell_ref,
+                    "command": op.command,
+                }
+            )
+
         return Response(
             content=ec_resp.content,
             status_code=ec_resp.status_code,
@@ -150,6 +169,15 @@ class Adapter:
         if op.cell_ref:
             if not self.resolver.should_apply(op.cell_ref, op.timestamp, op.peer_id):
                 logger.debug(f"Rejected op {op.op_id} for {op.cell_ref} (LWW)")
+                event_bus.publish(
+                    {
+                        "type": "op",
+                        "peer_id": op.peer_id,
+                        "cell_ref": op.cell_ref,
+                        "command": op.command,
+                        "lww": "rejected",
+                    }
+                )
                 return
 
         # Apply to local EtherCalc
@@ -173,6 +201,15 @@ class Adapter:
 
         logger.info(f"Applied remote op: {op.command[:60]}")
 
+        event_bus.publish(
+            {
+                "type": "op",
+                "peer_id": op.peer_id,
+                "cell_ref": op.cell_ref,
+                "command": op.command,
+            }
+        )
+
     def build_app(self) -> Starlette:
         """Build the Starlette ASGI application."""
         routes = [
@@ -182,13 +219,35 @@ class Adapter:
                 methods=["GET"],
             ),
             Route(
+                "/_p2pcalc/dashboard",
+                endpoint=handle_dashboard_page,
+                methods=["GET"],
+            ),
+            Route(
+                "/_p2pcalc/dashboard/status",
+                endpoint=handle_dashboard_status,
+                methods=["GET"],
+            ),
+            Route(
+                "/_p2pcalc/dashboard/activity",
+                endpoint=handle_dashboard_activity,
+                methods=["GET"],
+            ),
+            Route(
+                "/_p2pcalc/dashboard/events",
+                endpoint=handle_dashboard_events,
+                methods=["GET"],
+            ),
+            Route(
                 "/_/{sheet_id:path}",
                 endpoint=self.handle_post_command,
                 methods=["POST"],
             ),
             Mount("/", app=self._catch_all_app),
         ]
-        return Starlette(routes=routes)
+        app = Starlette(routes=routes)
+        app.state.adapter = self
+        return app
 
     async def _catch_all_app(self, scope, receive, send):
         """ASGI app that proxies everything else."""
