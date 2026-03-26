@@ -77,23 +77,20 @@ class PersistenceStore:
     # --- Op Log ---
 
     def save_op(self, op: OperationMessage) -> None:
-        try:
-            self.conn.execute(
-                """INSERT OR IGNORE INTO op_log
-                   (op_id, sheet_id, peer_id, timestamp, command, cell_ref)
-                   VALUES (?, ?, ?, ?, ?, ?)""",
-                (
-                    op.op_id,
-                    op.sheet_id,
-                    op.peer_id,
-                    op.timestamp,
-                    op.command,
-                    op.cell_ref,
-                ),
-            )
-            self.conn.commit()
-        except sqlite3.IntegrityError:
-            pass
+        self.conn.execute(
+            """INSERT OR IGNORE INTO op_log
+               (op_id, sheet_id, peer_id, timestamp, command, cell_ref)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (
+                op.op_id,
+                op.sheet_id,
+                op.peer_id,
+                op.timestamp,
+                op.command,
+                op.cell_ref,
+            ),
+        )
+        self.conn.commit()
 
     def get_recent_ops(self, sheet_id: str, limit: int = 200) -> list[dict]:
         rows = self.conn.execute(
@@ -137,7 +134,10 @@ class PersistenceStore:
                VALUES (?, ?, ?, ?)
                ON CONFLICT(sheet_id, cell_ref) DO UPDATE SET
                    timestamp = excluded.timestamp,
-                   peer_id = excluded.peer_id""",
+                   peer_id = excluded.peer_id
+               WHERE excluded.timestamp > cell_meta.timestamp
+                  OR (excluded.timestamp = cell_meta.timestamp
+                      AND excluded.peer_id > cell_meta.peer_id)""",
             (sheet_id, cell_ref, timestamp, peer_id),
         )
         self.conn.commit()
