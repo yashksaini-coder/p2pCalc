@@ -7,7 +7,7 @@ Measure P2P propagation latency and state sync performance against centralized E
 Start the 2-peer demo (needs Docker for EtherCalc):
 
 ```bash
-./scripts/run-local-demo.sh
+./demo.sh
 ```
 
 This starts:

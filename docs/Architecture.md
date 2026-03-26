@@ -32,21 +32,16 @@ Each P2PCalc peer uses **three configurable ports** plus one system-level multic
 | `9000` | **libp2p host** | WebSocket (`/tcp/9000/ws`) | `--libp2p-port` | P2P mesh networking. Runs two sub-protocols: GossipSub for real-time edit broadcast, and the sync stream for full state transfer on join/reconnect. |
 | `5353` | **mDNS** (zeroconf) | UDP multicast | `--no-mdns` to disable | LAN peer auto-discovery. Joins the standard mDNS multicast group (`224.0.0.251:5353`) and broadcasts/listens for `_p2p._udp.local.` service records. This is **not** a port P2PCalc opens — it is a system-level multicast group managed by zeroconf. |
 
-### 2-Peer Demo Ports (`run-local-demo.sh`)
+### 2-Peer Demo Ports (`demo.sh`)
 
 | Peer | EtherCalc | Adapter | libp2p |
 |------|-----------|---------|--------|
 | **Peer A** | `:8000` | `:8001` | `:9000` |
 | **Peer B** | `:8010` | `:8011` | `:9010` |
 
-### Offline-Reconnect Demo Ports (`demo-offline-reconnect.sh`)
+### Offline-Reconnect
 
-Uses a separate range to avoid conflicts with the main demo:
-
-| Peer | EtherCalc | Adapter | libp2p |
-|------|-----------|---------|--------|
-| **Peer A** | `:8100` | `:8101` | `:9100` |
-| **Peer B** | `:8110` | `:8111` | `:9110` |
+Uses the same ports as the main demo. Disconnect a peer, edit, reconnect — state syncs automatically.
 
 ---
 

@@ -81,7 +81,7 @@ Starts 2 peers, connects them, and opens both sheets in your browser:
 git clone https://github.com/yashksaini-coder/p2pcalc.git
 cd p2pcalc
 uv sync
-./scripts/run-local-demo.sh
+./demo.sh
 ```
 
 This script will:
@@ -89,7 +89,7 @@ This script will:
 2. Start two EtherCalc containers (ports `8000` and `8010`)
 3. Start Peer 1 (adapter `8001`, libp2p `9000`)
 4. Auto-discover Peer 1's ID and start Peer 2 (adapter `8011`, libp2p `9010`) connected to it
-5. Open both sheets in your browser
+5. Open both spreadsheets and the dashboard in your browser
 
 ```
 Peer 1: http://localhost:8001/my-sheet
@@ -288,10 +288,7 @@ To disable: `--no-mdns`
 
 Peers persist all operations in SQLite. When a peer disconnects and later reconnects (via `--connect` or mDNS), state syncs automatically:
 
-```bash
-# Demo the full disconnect → edit → reconnect → sync flow:
-./scripts/demo-offline-reconnect.sh
-```
+Start two peers with `./demo.sh`, disconnect one (Ctrl+C its process), edit on the other, then restart — state syncs automatically on reconnect.
 
 ---
 
@@ -301,7 +298,7 @@ Measure P2P propagation latency vs direct EtherCalc:
 
 ```bash
 # Start 2-peer demo first
-./scripts/run-local-demo.sh
+./demo.sh
 
 # In another terminal
 uv run python benchmarks/bench_latency.py

@@ -5,7 +5,7 @@ how long Peer B takes to receive them via real-time GossipSub propagation
 (small batches) and via the state sync protocol (bulk).
 
 Prerequisites:
-    Start the 2-peer demo first:  ./scripts/run-local-demo.sh
+    Start the 2-peer demo first:  ./demo.sh
 
 Usage:
     uv run python benchmarks/bench_sync.py
@@ -84,7 +84,7 @@ async def main(op_counts: list[int]) -> None:
                 print(f"  {label}: OK")
             except Exception as e:
                 print(f"  {label}: UNREACHABLE ({e})")
-                print("\n  Start the demo first: ./scripts/run-local-demo.sh")
+                print("\n  Start the demo first: ./demo.sh")
                 return
 
     print()

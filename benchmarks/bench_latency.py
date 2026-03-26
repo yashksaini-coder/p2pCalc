@@ -1,7 +1,7 @@
 """Benchmark: P2P propagation latency vs direct EtherCalc baseline.
 
 Prerequisites:
-    Start the 2-peer demo first:  ./scripts/run-local-demo.sh
+    Start the 2-peer demo first:  ./demo.sh
 
 Usage:
     uv run python benchmarks/bench_latency.py [--ops 50]
@@ -21,7 +21,7 @@ import trio
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 
-# Default endpoints matching run-local-demo.sh
+# Default endpoints matching demo.sh
 PEER_A_ADAPTER = "http://127.0.0.1:8001"
 PEER_B_ETHERCALC = "http://127.0.0.1:8010"
 PEER_A_ETHERCALC = "http://127.0.0.1:8000"
@@ -148,7 +148,7 @@ async def main(n_ops: int) -> None:
                 print(f"  {label}: OK ({resp.status_code})")
             except Exception as e:
                 print(f"  {label}: UNREACHABLE ({e})")
-                print("\n  Start the demo first: ./scripts/run-local-demo.sh")
+                print("\n  Start the demo first: ./demo.sh")
                 return
 
     print(f"\n  Running {n_ops} ops per test...\n")
