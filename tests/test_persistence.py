@@ -1,5 +1,6 @@
 """Tests for SQLite persistence layer."""
 
+import os
 import tempfile
 
 from p2pcalc.persistence import PersistenceStore
@@ -7,7 +8,8 @@ from p2pcalc.messages import OperationMessage
 
 
 def make_store() -> PersistenceStore:
-    tmp = tempfile.mktemp(suffix=".db")
+    fd, tmp = tempfile.mkstemp(suffix=".db")
+    os.close(fd)
     return PersistenceStore(tmp)
 
 
