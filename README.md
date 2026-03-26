@@ -50,6 +50,8 @@ EtherCalc is a great collaborative spreadsheet — but it depends on a central s
 
 <img src="assets/architecture.png" alt="Architecture Diagram">
 
+For a detailed breakdown of every port, process, protocol, data flow, and persistence layer, see the [Architecture Guide](docs/Architecture.md).
+
 ---
 
 ## Ports
@@ -240,6 +242,7 @@ uv run p2pcalc [OPTIONS]
 | `--sheet` | `default` | Sheet ID |
 | `--data-dir` | `./p2pcalc_data` | Data directory for keys and SQLite DB |
 | `--connect` | — | Multiaddr of a peer to connect to on startup |
+| `--no-mdns` | — | Disable mDNS LAN auto-discovery |
 | `--log-level` | `INFO` | Log level (`DEBUG`, `INFO`, `WARNING`, `ERROR`) |
 
 ## CLI Commands
@@ -252,6 +255,56 @@ Once running, type these in the peer's terminal:
 | `/peers` | List connected libp2p peers |
 | `/connect <multiaddr>` | Connect to another peer at runtime |
 | `/quit` | Shut down gracefully |
+
+---
+
+## mDNS Peer Discovery
+
+P2PCalc automatically discovers other peers on the local network using mDNS (multicast DNS). When two peers are on the same LAN with the same sheet ID, they find and connect to each other without needing `--connect`.
+
+```bash
+# Terminal 1 — just start, no --connect needed
+uv run p2pcalc --sheet demo
+
+# Terminal 2 — auto-discovers Terminal 1 via mDNS
+uv run p2pcalc --adapter-port 8011 --ethercalc-port 8010 --libp2p-port 9010 --sheet demo
+```
+
+The banner shows mDNS status:
+
+```
+  mDNS     : enabled (LAN auto-discovery)
+```
+
+To disable: `--no-mdns`
+
+---
+
+## Offline-Reconnect
+
+Peers persist all operations in SQLite. When a peer disconnects and later reconnects (via `--connect` or mDNS), state syncs automatically:
+
+```bash
+# Demo the full disconnect → edit → reconnect → sync flow:
+./scripts/demo-offline-reconnect.sh
+```
+
+---
+
+## Benchmarks
+
+Measure P2P propagation latency vs direct EtherCalc:
+
+```bash
+# Start 2-peer demo first
+./scripts/run-local-demo.sh
+
+# In another terminal
+uv run python benchmarks/bench_latency.py
+uv run python benchmarks/bench_sync.py
+```
+
+See [`benchmarks/README.md`](benchmarks/README.md) for details.
 
 ---
 
