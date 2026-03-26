@@ -141,17 +141,24 @@ class Adapter:
 
         body = await request.body()
 
-        async with httpx.AsyncClient(timeout=httpx.Timeout(60.0)) as client:
-            ec_resp = await client.request(
-                method=request.method,
-                url=url,
-                content=body,
-                headers={
-                    k: v
-                    for k, v in request.headers.items()
-                    if k.lower() not in ("host", "transfer-encoding")
-                },
-            )
+        # socket.io long-poll requests hold the connection open waiting for
+        # events; use a longer read timeout so they don't crash the proxy.
+        timeout = httpx.Timeout(10.0, read=120.0)
+
+        try:
+            async with httpx.AsyncClient(timeout=timeout) as client:
+                ec_resp = await client.request(
+                    method=request.method,
+                    url=url,
+                    content=body,
+                    headers={
+                        k: v
+                        for k, v in request.headers.items()
+                        if k.lower() not in ("host", "transfer-encoding")
+                    },
+                )
+        except httpx.TimeoutException:
+            return Response(content=b"EtherCalc timeout", status_code=504)
 
         return Response(
             content=ec_resp.content,
