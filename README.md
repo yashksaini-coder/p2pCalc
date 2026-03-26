@@ -94,6 +94,8 @@ This script will:
 ```
 Peer 1: http://localhost:8001/my-sheet
 Peer 2: http://localhost:8011/my-sheet
+
+Dashboard: http://localhost:8001/_p2pcalc/dashboard
 ```
 
 Press `Ctrl+C` to stop everything.
@@ -112,6 +114,7 @@ Run everything inside Docker — no Python or uv needed on the host.
 ```bash
 docker compose up --build -d
 # → http://localhost:8001/demo-sheet
+# → Dashboard: http://localhost:8001/_p2pcalc/dashboard
 ```
 
 **3-peer demo:**
@@ -121,6 +124,7 @@ docker compose --profile demo up --build -d
 # → Peer 1: http://localhost:8001/demo-sheet
 # → Peer 2: http://localhost:8011/demo-sheet
 # → Peer 3: http://localhost:8021/demo-sheet
+# → Dashboard: http://localhost:8001/_p2pcalc/dashboard
 ```
 
 **Stop:**
@@ -305,6 +309,18 @@ uv run python benchmarks/bench_sync.py
 ```
 
 See [`benchmarks/README.md`](benchmarks/README.md) for details.
+
+---
+
+## Dashboard
+
+Each peer serves a live status dashboard at `/_p2pcalc/dashboard`. It shows peer ID, connected peers, mesh topology, operation counts, and sync status — all updating in real time.
+
+```
+http://localhost:8001/_p2pcalc/dashboard
+```
+
+The dashboard is available on every adapter port with no extra setup.
 
 ---
 
