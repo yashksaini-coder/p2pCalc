@@ -123,7 +123,6 @@ async def run(args) -> None:
         sheet_id=sheet_id,
         ethercalc_port=args.ethercalc_port,
         ethercalc_host=ethercalc_host,
-        adapter_port=args.adapter_port,
     )
 
     # Wire callbacks
@@ -157,8 +156,9 @@ async def run(args) -> None:
 
         # Start HTTP adapter
         print(f"  Adapter  : http://0.0.0.0:{args.adapter_port}")
-        print(f"  Spreadsheet: http://localhost:{args.adapter_port}/{sheet_id}")
-        print(f"  Dashboard  : http://localhost:{args.adapter_port}/_p2pcalc/dashboard")
+        print(
+            f"  Point your browser to: http://localhost:{args.adapter_port}/{sheet_id}"
+        )
         print()
 
         nursery.start_soon(serve, app, hc_config)

@@ -51,8 +51,7 @@ up:
 	docker compose up --build -d
 	@echo ""
 	@echo "  Single peer running:"
-	@echo "    Spreadsheet: http://localhost:8001/demo-sheet"
-	@echo "    Dashboard  : http://localhost:8001/_p2pcalc/dashboard"
+	@echo "    http://localhost:8001/demo-sheet"
 	@echo ""
 
 up-demo:
@@ -62,7 +61,6 @@ up-demo:
 	@echo "    Peer 1: http://localhost:8001/demo-sheet"
 	@echo "    Peer 2: http://localhost:8011/demo-sheet"
 	@echo "    Peer 3: http://localhost:8021/demo-sheet"
-	@echo "    Dashboard: http://localhost:8001/_p2pcalc/dashboard"
 	@echo ""
 
 down:

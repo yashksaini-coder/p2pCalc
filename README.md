@@ -89,13 +89,11 @@ This script will:
 2. Start two EtherCalc containers (ports `8000` and `8010`)
 3. Start Peer 1 (adapter `8001`, libp2p `9000`)
 4. Auto-discover Peer 1's ID and start Peer 2 (adapter `8011`, libp2p `9010`) connected to it
-5. Open both spreadsheets and the dashboard in your browser
+5. Open both sheets in your browser
 
 ```
 Peer 1: http://localhost:8001/my-sheet
 Peer 2: http://localhost:8011/my-sheet
-
-Dashboard: http://localhost:8001/_p2pcalc/dashboard
 ```
 
 Press `Ctrl+C` to stop everything.
@@ -114,7 +112,6 @@ Run everything inside Docker — no Python or uv needed on the host.
 ```bash
 docker compose up --build -d
 # → http://localhost:8001/demo-sheet
-# → Dashboard: http://localhost:8001/_p2pcalc/dashboard
 ```
 
 **3-peer demo:**
@@ -124,7 +121,6 @@ docker compose --profile demo up --build -d
 # → Peer 1: http://localhost:8001/demo-sheet
 # → Peer 2: http://localhost:8011/demo-sheet
 # → Peer 3: http://localhost:8021/demo-sheet
-# → Dashboard: http://localhost:8001/_p2pcalc/dashboard
 ```
 
 **Stop:**
@@ -306,18 +302,6 @@ uv run python benchmarks/bench_sync.py
 ```
 
 See [`benchmarks/README.md`](benchmarks/README.md) for details.
-
----
-
-## Dashboard
-
-Each peer serves a live status dashboard at `/_p2pcalc/dashboard`. It shows peer ID, connected peers, mesh topology, operation counts, and sync status — all updating in real time.
-
-```
-http://localhost:8001/_p2pcalc/dashboard
-```
-
-The dashboard is available on every adapter port with no extra setup.
 
 ---
 

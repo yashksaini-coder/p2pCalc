@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# demo.sh — Start the full P2PCalc 2-peer demo with dashboards.
+# demo.sh — Start the full P2PCalc 2-peer demo.
 # Usage: ./demo.sh
 # Stop:  Press Ctrl+C (cleans up all processes and containers)
 
@@ -125,17 +125,11 @@ echo -e "${GREEN}============================================================${N
 echo -e "${GREEN}  P2PCalc 2-Peer Demo Running${NC}"
 echo -e "${GREEN}============================================================${NC}"
 echo ""
-echo -e "  ${BOLD}Spreadsheets${NC}"
-echo -e "    Peer 1: ${CYAN}http://localhost:8001/$SHEET${NC}"
-echo -e "    Peer 2: ${CYAN}http://localhost:8011/$SHEET${NC}"
-echo ""
-echo -e "  ${BOLD}Dashboards${NC}"
-echo -e "    Peer 1: ${CYAN}http://localhost:8001/_p2pcalc/dashboard${NC}"
-echo -e "    Peer 2: ${CYAN}http://localhost:8011/_p2pcalc/dashboard${NC}"
+echo -e "  Peer 1: ${CYAN}http://localhost:8001/$SHEET${NC}"
+echo -e "  Peer 2: ${CYAN}http://localhost:8011/$SHEET${NC}"
 echo ""
 echo -e "${GREEN}------------------------------------------------------------${NC}"
 echo -e "  Edit a cell in one peer — it appears in the other."
-echo -e "  The dashboard shows live ops, peers, and cell ownership."
 echo -e "  Press ${BOLD}Ctrl+C${NC} to stop everything."
 echo -e "${GREEN}============================================================${NC}"
 echo ""
@@ -152,8 +146,6 @@ open_url() {
 open_url "http://localhost:8001/$SHEET"
 sleep 0.5
 open_url "http://localhost:8011/$SHEET"
-sleep 0.5
-open_url "http://localhost:8001/_p2pcalc/dashboard"
 
 # ── Wait until Ctrl+C ────────────────────────────────────────
 wait
