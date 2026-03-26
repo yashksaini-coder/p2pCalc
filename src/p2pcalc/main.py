@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
+import sys
 from pathlib import Path
 
 import trio
@@ -71,6 +73,12 @@ def parse_args():
         help="Multiaddr of a peer to connect to on startup",
     )
     parser.add_argument(
+        "--no-mdns",
+        action="store_true",
+        default=False,
+        help="Disable mDNS peer discovery (enabled by default)",
+    )
+    parser.add_argument(
         "--log-level",
         type=str,
         default="INFO",
@@ -85,8 +93,6 @@ async def run(args) -> None:
         level=getattr(logging, args.log_level),
         format="%(asctime)s [%(name)s] %(levelname)s: %(message)s",
     )
-
-    import os
 
     data_dir = args.data_dir
     sheet_id = args.sheet
@@ -106,6 +112,7 @@ async def run(args) -> None:
     p2p = P2PNode(
         libp2p_port=args.libp2p_port,
         data_dir=data_dir,
+        mdns_enabled=not args.no_mdns,
     )
     await p2p.setup()
 
@@ -125,6 +132,11 @@ async def run(args) -> None:
         return await build_sync_response(req_sheet_id, ethercalc_base, store)
 
     p2p.set_on_sync_request(handle_sync_request)
+
+    async def handle_sync_apply(response: dict) -> None:
+        await apply_sync_response(response, ethercalc_base, store, resolver)
+
+    p2p.set_on_sync_apply(handle_sync_apply)
 
     # Build Starlette app
     app = adapter.build_app()
@@ -152,19 +164,22 @@ async def run(args) -> None:
         nursery.start_soon(serve, app, hc_config)
 
         # CLI loop (only if running with a TTY)
-        import sys
-
         if sys.stdin.isatty():
-            nursery.start_soon(_cli_loop, nursery, p2p, store, resolver, sheet_id)
+            nursery.start_soon(
+                _cli_loop, nursery, p2p, store, resolver, sheet_id, ethercalc_base
+            )
 
-    async with trio.open_nursery() as nursery:
-        nursery.start_soon(
-            p2p.run_in_nursery,
-            nursery,
-            args.connect,
-            sheet_id,
-            on_p2p_ready,
-        )
+    try:
+        async with trio.open_nursery() as nursery:
+            nursery.start_soon(
+                p2p.run_in_nursery,
+                nursery,
+                args.connect,
+                sheet_id,
+                on_p2p_ready,
+            )
+    finally:
+        store.close()
 
 
 async def _cli_loop(
@@ -173,6 +188,7 @@ async def _cli_loop(
     store: PersistenceStore,
     resolver: ConflictResolver,
     sheet_id: str,
+    ethercalc_base: str = "http://127.0.0.1:8000",
 ) -> None:
     """Handle CLI commands from stdin."""
     while True:
@@ -203,12 +219,14 @@ async def _cli_loop(
             elif cmd.startswith("/connect "):
                 addr = user_input.strip().split(" ", 1)[1]
                 try:
-                    from multiaddr import Multiaddr
-                    from libp2p.peer.peerinfo import info_from_p2p_addr
-
-                    info = info_from_p2p_addr(Multiaddr(addr))
-                    await p2p.host.connect(info)
-                    print(f"Connected to: {info.peer_id}")
+                    peer_id = await p2p.connect_to_peer(addr)
+                    print(f"Connected to: {peer_id}")
+                    response = await p2p.request_sync(peer_id, sheet_id)
+                    if response:
+                        await apply_sync_response(
+                            response, ethercalc_base, store, resolver
+                        )
+                        print("State synced from peer")
                 except Exception as e:
                     print(f"Connection failed: {e}")
             elif user_input.strip():
