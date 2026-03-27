@@ -92,8 +92,12 @@ This script will:
 5. Open both sheets in your browser
 
 ```
-Peer 1: http://localhost:8001/my-sheet
-Peer 2: http://localhost:8011/my-sheet
+Real-time collab (same EtherCalc, socket.io):
+  Adapter:  http://localhost:8001/my-sheet
+  Raw EC:   http://localhost:8000/my-sheet
+
+P2P sync (separate EtherCalc, synced via libp2p):
+  Peer 2:   http://localhost:8011/my-sheet
 ```
 
 Press `Ctrl+C` to stop everything.

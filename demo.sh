@@ -57,6 +57,9 @@ fi
 docker stop ethercalc-1 ethercalc-2 2>/dev/null || true
 docker rm ethercalc-1 ethercalc-2 2>/dev/null || true
 
+# ── Clean stale data from previous runs ──────────────────────
+rm -rf p2pcalc_data/
+
 # ── Start EtherCalc instances ────────────────────────────────
 echo -e "${CYAN}Starting EtherCalc instances...${NC}"
 docker run --rm -d --name ethercalc-1 -p 8000:8000 ethercalc >/dev/null
@@ -82,6 +85,8 @@ uv run p2pcalc \
     --adapter-port 8001 \
     --ethercalc-port 8000 \
     --libp2p-port 9000 \
+    --data-dir ./p2pcalc_data/peer1 \
+    --no-mdns \
     --sheet "$SHEET" &
 P2P1_PID=$!
 
@@ -107,6 +112,8 @@ uv run p2pcalc \
     --adapter-port 8011 \
     --ethercalc-port 8010 \
     --libp2p-port 9010 \
+    --data-dir ./p2pcalc_data/peer2 \
+    --no-mdns \
     --sheet "$SHEET" \
     --connect "$CONNECT_ADDR" &
 P2P2_PID=$!
@@ -137,7 +144,8 @@ sleep 0.3
 curl -s -X POST "http://127.0.0.1:8011/_/$SHEET" \
     -H 'Content-Type: application/json' \
     -d '{"command":"set B2 text t Hello from Peer 2"}' >/dev/null
-echo -e "${GREEN}Done — both peers now show the same cells.${NC}"
+echo -e "${GREEN}Done — waiting for P2P sync to settle...${NC}"
+sleep 2
 
 # ── Banner ────────────────────────────────────────────────────
 echo ""
@@ -145,11 +153,16 @@ echo -e "${GREEN}============================================================${N
 echo -e "${GREEN}  P2PCalc 2-Peer Demo Running${NC}"
 echo -e "${GREEN}============================================================${NC}"
 echo ""
-echo -e "  Peer 1: ${CYAN}http://localhost:8001/$SHEET${NC}"
-echo -e "  Peer 2: ${CYAN}http://localhost:8011/$SHEET${NC}"
+echo -e "  ${BOLD}Real-time collab (same EtherCalc, socket.io):${NC}"
+echo -e "    Adapter:  ${CYAN}http://localhost:8001/$SHEET${NC}"
+echo -e "    Raw EC:   ${CYAN}http://localhost:8000/$SHEET${NC}"
+echo ""
+echo -e "  ${BOLD}P2P sync (separate EtherCalc, synced via libp2p):${NC}"
+echo -e "    Peer 2:   ${CYAN}http://localhost:8011/$SHEET${NC}"
 echo ""
 echo -e "${GREEN}------------------------------------------------------------${NC}"
-echo -e "  Both peers show A1=42, B1=99, A2, B2 — synced via P2P!"
+echo -e "  Edit a cell on :8001 → see it ${BOLD}instantly${NC} on :8000 (blue highlight)"
+echo -e "  Seeded cells (A1, B1, A2, B2) appear on ${BOLD}all three${NC} tabs via P2P"
 echo -e ""
 echo -e "  ${BOLD}Try it:${NC} send an edit to one peer, see it on the other:"
 echo -e "  ${DIM}curl -X POST http://localhost:8001/_/$SHEET \\${NC}"
@@ -170,6 +183,8 @@ open_url() {
 }
 
 open_url "http://localhost:8001/$SHEET"
+sleep 0.5
+open_url "http://localhost:8000/$SHEET"
 sleep 0.5
 open_url "http://localhost:8011/$SHEET"
 
